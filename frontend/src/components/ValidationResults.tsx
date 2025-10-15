@@ -51,9 +51,10 @@ interface ValidationResult {
 interface ValidationResultsProps {
   result: ValidationResult;
   onReset: () => void;
+  mockMode?: boolean;
 }
 
-export const ValidationResults: React.FC<ValidationResultsProps> = ({ result, onReset }) => {
+export const ValidationResults: React.FC<ValidationResultsProps> = ({ result, onReset, mockMode = false }) => {
   const getScoreColor = (score: number): 'success' | 'warning' | 'danger' => {
     if (score >= 80) return 'success';
     if (score >= 60) return 'warning';
@@ -104,6 +105,20 @@ export const ValidationResults: React.FC<ValidationResultsProps> = ({ result, on
 
   return (
     <div>
+      {/* Mock Mode Alert */}
+      {mockMode && (
+        <Alert
+          variant="info"
+          title="Test Mode Active"
+          isInline
+          style={{ marginBottom: '1.5rem' }}
+        >
+          <p>
+            You're viewing mock validation data. To get real AI-powered analysis, add your Google Gemini API key to <code>backend/.env</code>
+          </p>
+        </Alert>
+      )}
+
       {/* Summary Card */}
       <Card style={{ marginBottom: '1.5rem' }}>
         <CardTitle>

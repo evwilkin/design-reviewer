@@ -109,7 +109,7 @@ export const DesignUploader: React.FC<DesignUploaderProps> = ({
         throw new Error('Validation was not successful. Please try again.');
       }
 
-      onValidationComplete(data.result);
+      onValidationComplete(data);
     } catch (error: any) {
       console.error('Validation error:', error);
 

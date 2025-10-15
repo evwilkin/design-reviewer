@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { createGeminiVisionService } from '../services/geminiVision';
+import { createMockGeminiVisionService } from '../services/mockGeminiVision';
 import { createValidationEngine } from '../services/validationEngine';
 
 const router = Router();
@@ -48,16 +49,26 @@ router.post('/validate', upload.single('screenshot'), async (req: Request, res: 
     console.log(`   Type: ${req.file.mimetype}`);
 
     // Initialize services
-    const visionService = createGeminiVisionService();
+    // Use mock service if API key is not configured
+    const hasApiKey = !!process.env.GOOGLE_GEMINI_API_KEY;
+    const visionService = hasApiKey
+      ? createGeminiVisionService()
+      : createMockGeminiVisionService();
+
+    if (!hasApiKey) {
+      console.log('\n⚠️  GOOGLE_GEMINI_API_KEY not found - using mock data for testing');
+    }
+
     const validationEngine = createValidationEngine();
 
-    // Step 1: Analyze screenshot with Gemini Vision
-    console.log('\n🔍 Analyzing screenshot with Gemini Vision...');
+    // Step 1: Analyze screenshot with Gemini Vision (or mock)
+    const analysisMethod = hasApiKey ? 'Gemini Vision' : 'Mock Data';
+    console.log(`\n🔍 Analyzing screenshot with ${analysisMethod}...`);
     const analysis = await visionService.analyzeDesignScreenshot(
       req.file.buffer,
       req.file.mimetype
     );
-    console.log('✅ Gemini Vision analysis complete');
+    console.log(`✅ ${analysisMethod} analysis complete`);
 
     // Step 2: Validate design with Validation Engine
     console.log('\n🔍 Running validation engine...');
@@ -76,7 +87,8 @@ router.post('/validate', upload.single('screenshot'), async (req: Request, res: 
         filename: req.file.originalname,
         size: req.file.size,
         mimetype: req.file.mimetype,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        mockMode: !hasApiKey
       }
     });
 

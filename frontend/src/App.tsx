@@ -16,6 +16,7 @@ function App() {
   const [backendStatus, setBackendStatus] = useState<'loading' | 'connected' | 'error'>('loading');
   const [backendMessage, setBackendMessage] = useState('');
   const [validationResult, setValidationResult] = useState<any | null>(null);
+  const [mockMode, setMockMode] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
 
   useEffect(() => {
@@ -38,8 +39,9 @@ function App() {
     setValidationResult(null);
   };
 
-  const handleValidationComplete = (result: any) => {
-    setValidationResult(result);
+  const handleValidationComplete = (data: any) => {
+    setValidationResult(data.result);
+    setMockMode(data.metadata?.mockMode || false);
     setIsValidating(false);
   };
 
@@ -90,6 +92,7 @@ function App() {
           <ValidationResults
             result={validationResult}
             onReset={handleReset}
+            mockMode={mockMode}
           />
         )}
       </PageSection>
