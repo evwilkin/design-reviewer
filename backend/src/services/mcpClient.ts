@@ -58,7 +58,8 @@ export class MCPClientManager {
         } else if (serverConfig.type === 'http') {
           const httpConfig = serverConfig as MCPHttpConfig;
           const transport = new StreamableHTTPClientTransport(
-            new URL(httpConfig.url)
+            new URL(httpConfig.url),
+            httpConfig.headers
           );
           await client.connect(transport);
         }
@@ -196,10 +197,18 @@ export async function createMCPClientManager(): Promise<MCPClientManager> {
 
   // Figma MCP Server (HTTP)
   if (process.env.FIGMA_MCP_URL) {
+    const headers: Record<string, string> = {};
+
+    // Add authentication if token is provided
+    if (process.env.FIGMA_ACCESS_TOKEN && process.env.FIGMA_ACCESS_TOKEN !== 'your_figma_access_token_here') {
+      headers['Authorization'] = `Bearer ${process.env.FIGMA_ACCESS_TOKEN}`;
+    }
+
     servers.push({
       name: 'figma',
       type: 'http',
-      url: process.env.FIGMA_MCP_URL
+      url: process.env.FIGMA_MCP_URL,
+      headers: Object.keys(headers).length > 0 ? headers : undefined
     });
   }
 

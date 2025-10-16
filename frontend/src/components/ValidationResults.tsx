@@ -61,25 +61,12 @@ export const ValidationResults: React.FC<ValidationResultsProps> = ({ result, on
     return 'danger';
   };
 
-  const getSeverityIcon = (severity: string) => {
-    switch (severity) {
-      case 'error':
-        return <ExclamationCircleIcon color="var(--pf-v5-global--danger-color--100)" />;
-      case 'warning':
-        return <ExclamationTriangleIcon color="var(--pf-v5-global--warning-color--100)" />;
-      case 'info':
-        return <InfoCircleIcon color="var(--pf-v5-global--info-color--100)" />;
-      default:
-        return null;
-    }
-  };
-
-  const getSeverityVariant = (severity: string): 'blue' | 'gold' | 'red' => {
+  const getSeverityVariant = (severity: string): 'blue' | 'orange' | 'red' => {
     switch (severity) {
       case 'error':
         return 'red';
       case 'warning':
-        return 'gold';
+        return 'orange';
       case 'info':
         return 'blue';
       default:
@@ -167,7 +154,7 @@ export const ValidationResults: React.FC<ValidationResultsProps> = ({ result, on
                   <DescriptionListGroup>
                     <DescriptionListTerm>Warnings</DescriptionListTerm>
                     <DescriptionListDescription>
-                      <Label color="gold">{result.summary.issuesBySeverity.warning || 0}</Label>
+                      <Label color="orange">{result.summary.issuesBySeverity.warning || 0}</Label>
                     </DescriptionListDescription>
                   </DescriptionListGroup>
                   <DescriptionListGroup>

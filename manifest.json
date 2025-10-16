@@ -1,0 +1,24 @@
+{
+  "name": "PatternFly Design Reviewer",
+  "id": "patternfly-design-reviewer",
+  "api": "1.0.0",
+  "main": "plugin.js",
+  "ui": "index.html",
+  "capabilities": [],
+  "enableProposedApi": false,
+  "editorType": [
+    "figma",
+    "figjam",
+    "dev"
+  ],
+  "networkAccess": {
+    "allowedDomains": [
+      "*"
+    ],
+    "reasoning": "Need to communicate with PatternFly MCP server and backend API for design validation"
+  },
+  "documentAccess": "dynamic-page",
+  "permissions": [
+    "currentuser"
+  ]
+}

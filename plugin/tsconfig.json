@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2015",
+    "lib": ["ES2017"],
+    "module": "ES2015",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": "../dist-plugin",
+    "rootDir": ".",
+    "types": ["@figma/plugin-typings"]
+  },
+  "include": ["plugin.ts"],
+  "exclude": ["node_modules"]
+}

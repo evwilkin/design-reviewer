@@ -29,8 +29,8 @@ export const DesignUploader: React.FC<DesignUploaderProps> = ({
 
   const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
-  const handleFileInputChange = async (
-    _event: React.FormEvent<HTMLInputElement>,
+  const handleFileInputChange = (
+    _event: any,
     file: File
   ) => {
     setFilename(file.name);

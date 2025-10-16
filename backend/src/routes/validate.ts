@@ -2,10 +2,12 @@ import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { createGeminiVisionService } from '../services/geminiVision';
 import { createMockGeminiVisionService } from '../services/mockGeminiVision';
+import { createOllamaVisionService } from '../services/ollamaVision';
 import { createValidationEngine } from '../services/validationEngine';
 import { createFigmaService } from '../services/figmaMcp';
 import { createFigmaDirectAnalyzer } from '../services/figmaDirectAnalyzer';
 import { MCPClientManager } from '../services/mcpClient';
+import { PatternFlyEvaluator } from '../services/patternflyEvaluator';
 
 const router = Router();
 
@@ -14,6 +16,36 @@ let mcpManager: MCPClientManager | null = null;
 
 export function setMCPManager(manager: MCPClientManager) {
   mcpManager = manager;
+}
+
+/**
+ * Create vision service based on AI_PROVIDER environment variable
+ * Options: 'gemini', 'ollama', 'mock'
+ */
+function createVisionService() {
+  const aiProvider = (process.env.AI_PROVIDER || 'mock').toLowerCase();
+
+  console.log(`\n🤖 Using AI provider: ${aiProvider}`);
+
+  switch (aiProvider) {
+    case 'gemini':
+      if (!process.env.GOOGLE_GEMINI_API_KEY) {
+        console.log('   ⚠️  GOOGLE_GEMINI_API_KEY not set, falling back to mock mode');
+        return { service: createMockGeminiVisionService(), provider: 'mock' };
+      }
+      return { service: createGeminiVisionService(), provider: 'gemini' };
+
+    case 'ollama':
+      console.log(`   📸 Ollama model: ${process.env.OLLAMA_MODEL || 'llava:13b'}`);
+      return { service: createOllamaVisionService(), provider: 'ollama' };
+
+    case 'mock':
+    default:
+      if (aiProvider !== 'mock') {
+        console.log(`   ⚠️  Unknown AI provider "${aiProvider}", using mock mode`);
+      }
+      return { service: createMockGeminiVisionService(), provider: 'mock' };
+  }
 }
 
 // Configure multer for memory storage (files will be in req.file.buffer)
@@ -59,26 +91,16 @@ router.post('/validate', upload.single('screenshot'), async (req: Request, res: 
     console.log(`   Type: ${req.file.mimetype}`);
 
     // Initialize services
-    // Use mock service if API key is not configured
-    const hasApiKey = !!process.env.GOOGLE_GEMINI_API_KEY;
-    const visionService = hasApiKey
-      ? createGeminiVisionService()
-      : createMockGeminiVisionService();
-
-    if (!hasApiKey) {
-      console.log('\n⚠️  GOOGLE_GEMINI_API_KEY not found - using mock data for testing');
-    }
-
+    const { service: visionService, provider: aiProvider } = createVisionService();
     const validationEngine = createValidationEngine();
 
-    // Step 1: Analyze screenshot with Gemini Vision (or mock)
-    const analysisMethod = hasApiKey ? 'Gemini Vision' : 'Mock Data';
-    console.log(`\n🔍 Analyzing screenshot with ${analysisMethod}...`);
+    // Step 1: Analyze screenshot with AI vision service
+    console.log(`\n🔍 Analyzing screenshot...`);
     const analysis = await visionService.analyzeDesignScreenshot(
       req.file.buffer,
       req.file.mimetype
     );
-    console.log(`✅ ${analysisMethod} analysis complete`);
+    console.log(`✅ Analysis complete`);
 
     // Step 2: Validate design with Validation Engine
     console.log('\n🔍 Running validation engine...');
@@ -98,7 +120,8 @@ router.post('/validate', upload.single('screenshot'), async (req: Request, res: 
         size: req.file.size,
         mimetype: req.file.mimetype,
         timestamp: new Date().toISOString(),
-        mockMode: !hasApiKey
+        aiProvider: aiProvider,
+        mockMode: aiProvider === 'mock'
       }
     });
 
@@ -218,11 +241,7 @@ router.post('/validate/figma', async (req: Request, res: Response) => {
     console.log(`   URL: ${figmaUrl}`);
 
     // Initialize services
-    const hasApiKey = !!process.env.GOOGLE_GEMINI_API_KEY;
-    const visionService = hasApiKey
-      ? createGeminiVisionService()
-      : createMockGeminiVisionService();
-
+    const { service: visionService, provider: aiProvider } = createVisionService();
     const figmaService = createFigmaService(mcpManager || undefined); // Will use mock if MCP not available
     const validationEngine = createValidationEngine();
 
@@ -232,14 +251,13 @@ router.post('/validate/figma', async (req: Request, res: Response) => {
     console.log(`✅ Figma design fetched: ${figmaData.fileName}`);
     console.log(`   Dimensions: ${figmaData.metadata.width}x${figmaData.metadata.height}`);
 
-    // Step 2: Analyze with Gemini Vision (or mock)
-    const analysisMethod = hasApiKey ? 'Gemini Vision' : 'Mock Data';
-    console.log(`\n🔍 Analyzing Figma design with ${analysisMethod}...`);
+    // Step 2: Analyze with vision service
+    console.log(`\n🔍 Analyzing Figma design...`);
     const analysis = await visionService.analyzeDesignScreenshot(
       figmaData.imageBuffer,
       figmaData.mimeType
     );
-    console.log(`✅ ${analysisMethod} analysis complete`);
+    console.log(`✅ Analysis complete`);
 
     // Step 3: Validate design with Validation Engine
     console.log('\n🔍 Running validation engine...');
@@ -263,7 +281,8 @@ router.post('/validate/figma', async (req: Request, res: Response) => {
           height: figmaData.metadata.height
         },
         timestamp: new Date().toISOString(),
-        mockMode: !hasApiKey
+        aiProvider: aiProvider,
+        mockMode: aiProvider === 'mock'
       }
     });
 
@@ -381,6 +400,89 @@ router.post('/validate/figma-direct', async (req: Request, res: Response) => {
     return res.status(500).json({
       error: 'Validation failed',
       message: error.message || 'An unexpected error occurred during Figma direct validation'
+    });
+  }
+});
+
+/**
+ * POST /api/validate/plugin
+ *
+ * Evaluates design elements extracted by the Figma plugin against PatternFly guidelines.
+ * This route accepts structured design data (colors, fonts, components, etc.) directly
+ * from the plugin without requiring image analysis.
+ *
+ * Request body:
+ * - colors: string[] (array of hex color codes)
+ * - fonts: string[] (array of font family names)
+ * - components: string[] (array of component names)
+ * - variables: any[] (optional, array of variable bindings)
+ * - spacing: any[] (optional, spacing/layout information)
+ *
+ * Response:
+ * - EvaluationResult with score, issues, compliance details, and recommendations
+ */
+router.post('/validate/plugin', async (req: Request, res: Response) => {
+  try {
+    console.log('\n🔌 Received plugin evaluation request');
+
+    const { colors, fonts, components, variables, spacing, typography } = req.body;
+
+    // Validate request - at least one type of element must be provided
+    if (!colors && !fonts && !components) {
+      return res.status(400).json({
+        error: 'No design elements provided',
+        message: 'Please provide at least one of: colors, fonts, or components'
+      });
+    }
+
+    console.log(`   Elements: ${colors?.length || 0} colors, ${fonts?.length || 0} fonts, ${components?.length || 0} components`);
+
+    // Initialize PatternFly evaluator
+    const evaluator = new PatternFlyEvaluator(mcpManager!);
+
+    // Prepare design elements
+    const designElements = {
+      colors: colors || [],
+      fonts: fonts || [],
+      components: components || [],
+      variables: variables || [],
+      spacing: spacing || [],
+      typography: typography || []
+    };
+
+    // Step 1: Evaluate against PatternFly guidelines
+    console.log('\n📐 Evaluating against PatternFly guidelines...');
+    const evaluation = await evaluator.evaluate(designElements);
+    console.log(`✅ Evaluation complete`);
+
+    // Return results
+    console.log(`\n📊 Results: Score ${evaluation.score}/100`);
+    console.log(`   Color compliance: ${evaluation.details.colorCompliance}%`);
+    console.log(`   Typography compliance: ${evaluation.details.typographyCompliance}%`);
+    console.log(`   Component compliance: ${evaluation.details.componentCompliance}%`);
+    console.log(`   Issues: ${evaluation.issues.length}\n`);
+
+    return res.status(200).json({
+      success: true,
+      result: evaluation,
+      metadata: {
+        elementsAnalyzed: {
+          colors: designElements.colors.length,
+          fonts: designElements.fonts.length,
+          components: designElements.components.length,
+          variables: designElements.variables.length
+        },
+        timestamp: new Date().toISOString(),
+        evaluationMethod: 'plugin-direct'
+      }
+    });
+
+  } catch (error: any) {
+    console.error('❌ Plugin evaluation error:', error);
+
+    return res.status(500).json({
+      error: 'Evaluation failed',
+      message: error.message || 'An unexpected error occurred during evaluation'
     });
   }
 });

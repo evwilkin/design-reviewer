@@ -6,10 +6,14 @@ import {
   Title,
   Content,
   Alert,
-  Spinner
+  Spinner,
+  Tabs,
+  Tab,
+  TabTitleText
 } from '@patternfly/react-core';
 import { healthCheck } from './services/api';
 import { DesignUploader } from './components/DesignUploader';
+import { FigmaUrlInput } from './components/FigmaUrlInput';
 import { ValidationResults } from './components/ValidationResults';
 
 function App() {
@@ -17,7 +21,7 @@ function App() {
   const [backendMessage, setBackendMessage] = useState('');
   const [validationResult, setValidationResult] = useState<any | null>(null);
   const [mockMode, setMockMode] = useState(false);
-  const [isValidating, setIsValidating] = useState(false);
+  const [activeTabKey, setActiveTabKey] = useState<string | number>(0);
 
   useEffect(() => {
     const checkBackend = async () => {
@@ -35,23 +39,25 @@ function App() {
   }, []);
 
   const handleValidationStart = () => {
-    setIsValidating(true);
     setValidationResult(null);
   };
 
   const handleValidationComplete = (data: any) => {
     setValidationResult(data.result);
     setMockMode(data.metadata?.mockMode || false);
-    setIsValidating(false);
   };
 
-  const handleValidationError = (error: string) => {
-    setIsValidating(false);
+  const handleValidationError = () => {
     // Error is already shown in DesignUploader component
   };
 
   const handleReset = () => {
     setValidationResult(null);
+  };
+
+  const handleTabSelect = (_event: React.MouseEvent<HTMLElement, MouseEvent>, tabIndex: string | number) => {
+    setActiveTabKey(tabIndex);
+    setValidationResult(null); // Clear results when switching tabs
   };
 
   return (
@@ -81,11 +87,30 @@ function App() {
 
       <PageSection>
         {!validationResult && backendStatus === 'connected' && (
-          <DesignUploader
-            onValidationStart={handleValidationStart}
-            onValidationComplete={handleValidationComplete}
-            onValidationError={handleValidationError}
-          />
+          <Tabs
+            activeKey={activeTabKey}
+            onSelect={handleTabSelect}
+            aria-label="Validation input options"
+          >
+            <Tab eventKey={0} title={<TabTitleText>Upload Screenshot</TabTitleText>}>
+              <div style={{ paddingTop: '1.5rem' }}>
+                <DesignUploader
+                  onValidationStart={handleValidationStart}
+                  onValidationComplete={handleValidationComplete}
+                  onValidationError={handleValidationError}
+                />
+              </div>
+            </Tab>
+            <Tab eventKey={1} title={<TabTitleText>Figma URL</TabTitleText>}>
+              <div style={{ paddingTop: '1.5rem' }}>
+                <FigmaUrlInput
+                  onValidationStart={handleValidationStart}
+                  onValidationComplete={handleValidationComplete}
+                  onValidationError={handleValidationError}
+                />
+              </div>
+            </Tab>
+          </Tabs>
         )}
 
         {validationResult && (

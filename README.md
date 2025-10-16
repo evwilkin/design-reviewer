@@ -1,12 +1,27 @@
 # PatternFly Design Reviewer
 
-A tool that helps designers validate their designs against PatternFly design system rules, recommendations, and best practices using AI-powered analysis.
+A comprehensive design validation tool that works both as a **web application** and a **Figma plugin** to validate designs against PatternFly design system rules, recommendations, and best practices using AI-powered analysis and direct design element extraction.
 
 ## ✨ Features
 
+### Two Modes of Operation
+
+**Web Application Mode:**
 - 📸 **Upload screenshots** for instant AI-powered analysis
 - 🤖 **Google Gemini Vision** analyzes designs across 5 key categories
-- ✅ **Validation engine** with 40+ PatternFly components mapped
+- 🔗 **Figma URL support** for direct Figma file validation
+
+**Figma Plugin Mode (NEW):**
+- 🎨 **Direct Figma integration** - Run validation inside Figma
+- 🎯 **Precise element extraction** - Analyzes actual design tokens, not screenshots
+- 🔍 **Component recognition** - Identifies all 87+ PatternFly components
+- 🎨 **Color token validation** - Checks colors against PatternFly palette
+- 📝 **Typography analysis** - Validates Red Hat font usage
+- 📐 **Spacing validation** - Checks auto-layout and spacing values
+- 🔗 **Variable support** - Analyzes Figma variable bindings
+
+**Shared Features:**
+- ✅ **Validation engine** with 87+ PatternFly components recognized
 - 📊 **Scoring system** (0-100) based on design system adherence
 - 💚 **Positive feedback** highlighting what's done well
 - 🔗 **Direct links** to PatternFly documentation for every issue
@@ -32,7 +47,8 @@ The validation engine analyzes designs across **5 categories**:
 ### Prerequisites
 
 - **Node.js** 18+ and npm
-- **Google Gemini API key** ([Get one here](https://ai.google.dev/))
+- **Google Gemini API key** ([Get one here](https://ai.google.dev/)) - for web app mode
+- **Figma Desktop App** - for plugin mode (plugin only works in desktop, not browser)
 
 ### 1. Installation
 
@@ -88,7 +104,25 @@ npm run dev
 
 **Open in browser:** http://localhost:5173
 
+### 4. Run as Figma Plugin (Alternative Mode)
+
+**Build the plugin:**
+```bash
+cd frontend
+npm run build:plugin
+```
+
+**Install in Figma Desktop:**
+1. Open Figma Desktop App
+2. Go to Plugins → Development → Import plugin from manifest
+3. Select `manifest.json` from project root
+4. Run from Plugins → Development → PatternFly Design Reviewer
+
+**Note:** The backend server must still be running on http://localhost:3001 for evaluation to work.
+
 ## 📖 How to Use
+
+### Web Application Mode
 
 1. **Upload a Design Screenshot**
    - Drag and drop or browse for an image file
@@ -108,6 +142,28 @@ npm run dev
 4. **Validate Another Design**
    - Click the button to return to upload screen
 
+### Figma Plugin Mode
+
+1. **Select Design Elements**
+   - Select one or more layers in Figma
+   - Or leave nothing selected to analyze entire page
+
+2. **Click "Analyze Design"**
+   - Plugin extracts colors, fonts, components, variables
+   - Displays summary of found elements
+   - Shows node count and element breakdown
+
+3. **Click "Evaluate Against PatternFly Guidelines"**
+   - Sends extracted data to backend API
+   - Compares against 87+ PatternFly components
+   - Validates color tokens, typography, spacing
+
+4. **Review Results**
+   - Overall compliance score (0-100)
+   - Category-specific compliance percentages
+   - Detailed issues with severity levels
+   - Actionable recommendations
+
 ## 🏗️ Project Structure
 
 ```
@@ -115,20 +171,35 @@ design-reviewer/
 ├── frontend/               # React + Vite + PatternFly
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── DesignUploader.tsx      # File upload UI
-│   │   │   └── ValidationResults.tsx   # Results display
+│   │   │   ├── DesignUploader.tsx      # File upload UI (web)
+│   │   │   ├── FigmaUrlInput.tsx       # Figma URL input (web)
+│   │   │   ├── ValidationResults.tsx   # Results display (web)
+│   │   │   ├── PluginAnalyzer.tsx      # Plugin analysis UI
+│   │   │   ├── PatternFlyEvaluator.tsx # Plugin evaluation UI
+│   │   │   └── DesignSummary.tsx       # Element summary display
 │   │   ├── services/
-│   │   │   └── api.ts                  # API client
-│   │   └── App.tsx                     # Main app
+│   │   │   ├── api.ts                  # API client (web)
+│   │   │   └── pluginApi.ts            # Plugin communication
+│   │   ├── App.tsx                     # Main app (web)
+│   │   ├── PluginApp.tsx               # Plugin UI entry point
+│   │   └── main.tsx                    # Detects environment
 │   └── package.json
 │
 ├── backend/                # Node.js + Express + TypeScript
 │   ├── src/
 │   │   ├── routes/
 │   │   │   └── validate.ts             # API endpoints
+│   │   │       ├── POST /api/validate           # Screenshot validation
+│   │   │       ├── POST /api/validate/figma     # Figma URL validation
+│   │   │       ├── POST /api/validate/figma-direct  # Direct Figma MCP
+│   │   │       └── POST /api/validate/plugin    # Plugin element validation
 │   │   ├── services/
 │   │   │   ├── geminiVision.ts         # Google Gemini integration
-│   │   │   ├── validationEngine.ts     # Orchestrates validators
+│   │   │   ├── validationEngine.ts     # Orchestrates validators (web mode)
+│   │   │   ├── patternflyEvaluator.ts  # PatternFly compliance engine (plugin mode)
+│   │   │   ├── mcpClient.ts            # MCP connection manager
+│   │   │   ├── figmaMcp.ts             # Figma MCP integration
+│   │   │   ├── figmaDirectAnalyzer.ts  # Direct Figma analysis
 │   │   │   └── validators/             # 5 category validators
 │   │   │       ├── componentValidator.ts
 │   │   │       ├── layoutValidator.ts
@@ -139,6 +210,12 @@ design-reviewer/
 │   │   │   └── index.ts                # Shared types
 │   │   └── server.ts                   # Express server
 │   └── package.json
+│
+├── plugin/                 # Figma Plugin Code
+│   ├── plugin.ts           # Main plugin logic (extracts design data)
+│   └── tsconfig.json       # Plugin TypeScript config
+│
+├── manifest.json           # Figma plugin manifest
 │
 ├── README.md               # This file
 ├── TESTING.md             # Testing guide
