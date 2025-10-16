@@ -2,7 +2,7 @@ import express, { Express, Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { createMCPClientManager, MCPClientManager } from './services/mcpClient';
-import validateRoutes from './routes/validate';
+import validateRoutes, { setMCPManager } from './routes/validate';
 
 // Load environment variables
 dotenv.config();
@@ -59,6 +59,9 @@ async function startServer() {
     // Initialize MCP client manager
     console.log('🚀 Starting PatternFly Design Reviewer API...\n');
     mcpManager = await createMCPClientManager();
+
+    // Inject MCP manager into routes
+    setMCPManager(mcpManager);
 
     // Start Express server
     app.listen(PORT, () => {

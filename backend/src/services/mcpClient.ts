@@ -10,13 +10,13 @@
  * TODO: Investigate proper ESM/CJS interop for @modelcontextprotocol/sdk
  */
 
-// Workaround for MCP SDK package.json exports issue - require absolute paths
+// Use MCP SDK package.json exports
 // @ts-ignore
-const { Client } = require('@modelcontextprotocol/sdk/dist/cjs/client/index.js');
+const { Client } = require('@modelcontextprotocol/sdk/client');
 // @ts-ignore
-const { StdioClientTransport } = require('@modelcontextprotocol/sdk/dist/cjs/client/stdio.js');
+const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
 // @ts-ignore
-const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/dist/cjs/client/streamableHttp.js');
+const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
 
 import { MCPServerConfig, MCPStdioConfig, MCPHttpConfig } from '../types';
 
@@ -194,16 +194,12 @@ export async function createMCPClientManager(): Promise<MCPClientManager> {
     });
   }
 
-  // Figma MCP Server (stdio)
-  if (process.env.FIGMA_MCP_COMMAND) {
+  // Figma MCP Server (HTTP)
+  if (process.env.FIGMA_MCP_URL) {
     servers.push({
       name: 'figma',
-      type: 'stdio',
-      command: process.env.FIGMA_MCP_COMMAND,
-      args: (process.env.FIGMA_MCP_ARGS || '').split(' ').filter(Boolean),
-      env: {
-        FIGMA_ACCESS_TOKEN: process.env.FIGMA_ACCESS_TOKEN || ''
-      }
+      type: 'http',
+      url: process.env.FIGMA_MCP_URL
     });
   }
 
