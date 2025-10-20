@@ -358,9 +358,54 @@ Feel free to explore, learn, and adapt!
 
 ISC
 
+## 🔍 Claude Code Design Review Framework
+
+In addition to the web app and plugin, this project includes a **comprehensive design review framework** for conducting manual PatternFly design reviews using Claude Code with Figma MCP integration.
+
+### Framework Files
+
+- **DESIGN_REVIEW_PROMPT.md** - Complete review methodology and guidelines
+- **QUICK_REVIEW_TEMPLATE.md** - Quick reference template for reviews
+- **EXAMPLE_REVIEW_REPORT.md** - Example of a completed review report
+
+### How It Works
+
+This framework uses Claude Code with Figma MCP integration to:
+1. Extract actual component data from Figma designs (not just screenshots)
+2. Fetch relevant PatternFly documentation
+3. Analyze component configurations against guidelines
+4. Generate detailed, actionable reports for designers
+
+### Key Differences from Web App
+
+| Feature | Web App/Plugin | Claude Code Framework |
+|---------|---------------|----------------------|
+| **Analysis Method** | AI vision (Gemini) | Direct component extraction (Figma MCP) |
+| **Accuracy** | Visual interpretation | Exact property values |
+| **Focus** | Quick validation | Deep configuration analysis |
+| **Output** | Scored results | Detailed component reports |
+| **Best For** | Rapid checks | Pre-handoff reviews |
+
+### Usage
+
+Provide a Figma URL to Claude Code:
+```
+Evaluate this PatternFly design against design guidelines:
+https://www.figma.com/design/[fileKey]/[fileName]?node-id=[nodeId]
+```
+
+Claude Code will automatically follow the framework in DESIGN_REVIEW_PROMPT.md to generate a comprehensive report.
+
+### Benefits
+
+- **Precision**: Analyzes actual Figma component properties, not visual approximations
+- **Depth**: Provides detailed configuration analysis for each component
+- **Context**: Cites specific PatternFly guidelines for every issue
+- **Actionable**: Designer-focused recommendations with clear fixes
+
 ## 🙏 Acknowledgments
 
 - **PatternFly** - Open source design system
 - **Google Gemini** - AI vision capabilities
-- **Anthropic Claude** - Development assistance
+- **Anthropic Claude** - Development assistance and design review framework
 - **Red Hat** - PatternFly fonts and design tokens
