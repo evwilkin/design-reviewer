@@ -388,13 +388,22 @@ This framework uses Claude Code with Figma MCP integration to:
 
 ### Usage
 
+**Option 1: Slash Command (Recommended)**
+
+Use the custom slash command for instant reviews:
+```
+/review-design https://www.figma.com/design/[fileKey]/[fileName]?node-id=[nodeId]
+```
+
+**Option 2: Direct Prompt**
+
 Provide a Figma URL to Claude Code:
 ```
 Evaluate this PatternFly design against design guidelines:
 https://www.figma.com/design/[fileKey]/[fileName]?node-id=[nodeId]
 ```
 
-Claude Code will automatically follow the framework in DESIGN_REVIEW_PROMPT.md to generate a comprehensive report.
+Both methods will automatically follow the framework in DESIGN_REVIEW_PROMPT.md to generate a comprehensive report.
 
 ### Benefits
 
